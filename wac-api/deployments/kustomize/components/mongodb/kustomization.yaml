@@ -14,10 +14,5 @@ configMapGenerator:
       - host=mongodb
       - port=27017
 
-secretGenerator:
-  - name: mongodb-auth
-    options:
-      disableNameSuffixHash: true
-    literals:
-      - username=admin
-      - password=admin
+# The deployments read the database user from the secret mongodb-auth (username, password),
+# which is created by hand in the cluster.
