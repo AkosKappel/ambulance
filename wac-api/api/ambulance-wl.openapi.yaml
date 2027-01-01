@@ -32,7 +32,9 @@ paths:
         - ambulanceDeviceList
       summary: Provides the ambulance device list
       operationId: getDeviceListEntries
-      description: Get list of devices in ambulance
+      description: >-
+        Get list of devices in ambulance, without logList and history; their faults come with
+        an empty description and without the repair. The single device has all of them.
       responses:
         "200":
           description: value of the device list entries

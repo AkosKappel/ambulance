@@ -25,7 +25,8 @@ type DbService[DocType interface{}] interface {
 	UpdateDocument(ctx context.Context, id string, filter bson.D, update bson.D) (*DocType, error)
 	DeleteDocument(ctx context.Context, id string) error
 	Disconnect(ctx context.Context) error
-	FindDocuments(ctx context.Context) ([]*DocType, error)
+	// FindDocuments returns all documents, without the fields named in omit.
+	FindDocuments(ctx context.Context, omit ...string) ([]*DocType, error)
 	CountDocuments(ctx context.Context, filter bson.D) (int64, error)
 	// UpdateDocuments applies update to every document that matches filter.
 	UpdateDocuments(ctx context.Context, filter bson.D, update bson.D) error
@@ -230,14 +231,18 @@ func (this *mongoSvc[DocType]) FindDocument(ctx context.Context, id string) (*Do
 	return document, nil
 }
 
-func (this *mongoSvc[DocType]) FindDocuments(ctx context.Context) ([]*DocType, error) {
+func (this *mongoSvc[DocType]) FindDocuments(ctx context.Context, omit ...string) ([]*DocType, error) {
 	ctx, contextCancel := context.WithTimeout(ctx, this.Timeout)
 	defer contextCancel()
 	collection, err := this.collection(ctx)
 	if err != nil {
 		return nil, err
 	}
-	cursor, err := collection.Find(ctx, bson.D{})
+	projection := bson.D{}
+	for _, field := range omit {
+		projection = append(projection, bson.E{Key: field, Value: 0})
+	}
+	cursor, err := collection.Find(ctx, bson.D{}, options.Find().SetProjection(projection))
 	if err != nil {
 		return nil, err
 	}

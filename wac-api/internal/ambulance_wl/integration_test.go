@@ -150,6 +150,24 @@ func TestIntegration(t *testing.T) {
 		}
 	})
 
+	t.Run("the list leaves out what can grow", func(t *testing.T) {
+		expect(t, call(engine, "POST", devices, strings.Replace(device, `"d1"`, `"d2"`, 1)), http.StatusCreated)
+		expect(t, call(engine, "POST", devices+"/d2/faults", `{"description": "dark display", "outOfService": true}`), http.StatusCreated)
+		r := call(engine, "GET", devices, "")
+		expect(t, r, http.StatusOK)
+		var list []DeviceListEntry
+		json.Unmarshal(r.Body.Bytes(), &list)
+		if len(list) != 2 || list[0].Name != "EKG 2" || list[0].LogList != nil || list[0].History != nil {
+			t.Fatalf("got %+v, want the devices without logs and history", list)
+		}
+		// the list shows a badge for open faults
+		fault := list[1].Faults[0]
+		if fault.Status != REPORTED || !fault.OutOfService || fault.Description != "" {
+			t.Errorf("fault = %+v, want its state without its text", fault)
+		}
+		expect(t, call(engine, "DELETE", devices+"/d2", ""), http.StatusNoContent)
+	})
+
 	t.Run("log entries from before a validation rule do not block an update", func(t *testing.T) {
 		old := `{"id": "d1", "version": 2, "name": "EKG 2", "deviceId": "2-ekg", "warrantyUntil": "2030-01-01T00:00:00Z", "price": 10, "department": {"code": "int"}, "logList": [{"id": "a/b", "text": "", "createdAt": "1800-01-01T00:00:00Z"}]}`
 		r := call(engine, "PUT", devices+"/d1", old)

@@ -169,7 +169,7 @@ export class AmbulanceDeviceListApi extends runtime.BaseAPI {
     }
 
     /**
-     * Get list of devices in ambulance
+     * Get list of devices in ambulance, without logList and history; their faults come with an empty description and without the repair. The single device has all of them.
      * Provides the ambulance device list
      */
     async getDeviceListEntriesRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<DeviceListEntry>>> {
@@ -180,7 +180,7 @@ export class AmbulanceDeviceListApi extends runtime.BaseAPI {
     }
 
     /**
-     * Get list of devices in ambulance
+     * Get list of devices in ambulance, without logList and history; their faults come with an empty description and without the repair. The single device has all of them.
      * Provides the ambulance device list
      */
     async getDeviceListEntries(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Array<DeviceListEntry>> {

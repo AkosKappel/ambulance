@@ -69,13 +69,11 @@ func (this *implAmbulanceDeviceListAPI) DeleteDeviceListEntry(ctx *gin.Context) 
 // GetDeviceListEntries - Provides the ambulance Device list
 func (this *implAmbulanceDeviceListAPI) GetDeviceListEntries(ctx *gin.Context) {
 
-	devices, err := this.DB.FindDocuments(ctx)
+	// with the logs, histories and fault texts of all devices the list could exceed the memory limit
+	devices, err := this.DB.FindDocuments(ctx, "logList", "history", "faults.description", "faults.repair")
 	if err != nil {
 		respondError(ctx, http.StatusBadGateway, "Failed to load devices from database", err)
 		return
-	}
-	for _, device := range devices {
-		syncLogDeviceIds(device)
 	}
 	// PureJSON: escaping <, > and & for HTML would make them six times longer
 	ctx.PureJSON(http.StatusOK, devices)

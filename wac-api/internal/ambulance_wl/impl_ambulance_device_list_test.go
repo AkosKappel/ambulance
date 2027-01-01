@@ -29,7 +29,7 @@ type DbServiceMock[DocType interface{}] struct {
 	mock.Mock
 }
 
-func (this *DbServiceMock[DocType]) FindDocuments(ctx context.Context) ([]*DocType, error) {
+func (this *DbServiceMock[DocType]) FindDocuments(ctx context.Context, omit ...string) ([]*DocType, error) {
 	args := this.Called(ctx)
 	return args.Get(0).([]*DocType), args.Error(1)
 }
