@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
-	"time"
 
 	"github.com/AkosKappel/ambulance/wac-api/internal/db_service"
 	"github.com/gin-gonic/gin"
@@ -66,9 +65,6 @@ func (this *implAmbulanceDeviceLogListAPI) CreateDeviceLog(ctx *gin.Context) {
 	if message := validateLog(&entry); message != "" {
 		respondError(ctx, http.StatusBadRequest, message, nil)
 		return
-	}
-	if entry.CreatedAt.IsZero() {
-		entry.CreatedAt = time.Now().UTC()
 	}
 
 	device, err := this.DB.UpdateDocument(ctx, ctx.Param("entryId"),

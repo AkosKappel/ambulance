@@ -96,21 +96,30 @@ func validateDevice(device *DeviceListEntry) string {
 	if len(device.LogList) > maxLogsPerDevice {
 		return fullLogMessage
 	}
+	logIds := map[string]bool{}
 	for i := range device.LogList {
-		if message := validateLog(&device.LogList[i]); message != "" {
+		entry := &device.LogList[i]
+		if message := validateLog(entry); message != "" {
 			return message
 		}
+		if logIds[entry.Id] {
+			return "Two log entries have the same id"
+		}
+		logIds[entry.Id] = true
 	}
 	return ""
 }
 
-// validateLog normalises the log entry and returns a message when it is invalid.
+// validateLog normalises a new log entry and returns a message when it is invalid.
 func validateLog(entry *DeviceLog) string {
 	if entry.Id == "" || entry.Id == "@new" {
 		entry.Id = uuid.NewString()
 	}
 	if !entryId.MatchString(entry.Id) {
 		return invalidIdMessage
+	}
+	if entry.CreatedAt.IsZero() {
+		entry.CreatedAt = time.Now().UTC()
 	}
 	return validateLogFields(entry)
 }
@@ -123,7 +132,7 @@ func validateLogFields(entry *DeviceLog) string {
 	if !slices.Contains(logTypes, entry.Type) {
 		return "Unknown log entry type"
 	}
-	// a missing date is filled in or left as it is
+	// an update without a date leaves it as it is
 	if !entry.CreatedAt.IsZero() {
 		if message := validateDate(entry.CreatedAt, "Date"); message != "" {
 			return message

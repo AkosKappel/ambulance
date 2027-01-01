@@ -34,6 +34,7 @@ func TestValidateDevice(t *testing.T) {
 		{"negative service interval", func(d *DeviceListEntry) { d.ServiceIntervalDays = -1 }, "Service interval must be between 1 and 3650 days"},
 		{"unknown log type", func(d *DeviceListEntry) { d.LogList = []DeviceLog{{Text: "x", Type: "party"}} }, "Unknown log entry type"},
 		{"too many logs", func(d *DeviceListEntry) { d.LogList = make([]DeviceLog, maxLogsPerDevice+1) }, "A device can have at most 200 log entries"},
+		{"two logs with one id", func(d *DeviceListEntry) { d.LogList = []DeviceLog{{Id: "l1", Text: "x"}, {Id: "l1", Text: "y"}} }, "Two log entries have the same id"},
 		{"empty log text", func(d *DeviceListEntry) { d.LogList = []DeviceLog{{Text: " "}} }, "Text is required"},
 	}
 	for _, c := range cases {

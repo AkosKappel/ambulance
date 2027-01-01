@@ -89,6 +89,18 @@ func TestIntegration(t *testing.T) {
 		}
 	})
 
+	t.Run("log entries of a new device get a date", func(t *testing.T) {
+		const withLog = `{"id": "d0", "name": "EKG", "deviceId": "0-ekg", "warrantyUntil": "2030-01-01T00:00:00Z", "department": {"code": "int"}, "logList": [{"id": "l1", "type": "service", "text": "x", "deviceId": ""}]}`
+		r := call(engine, "POST", devices, withLog)
+		expect(t, r, http.StatusCreated)
+		var created DeviceListEntry
+		json.Unmarshal(r.Body.Bytes(), &created)
+		if created.LogList[0].CreatedAt.IsZero() || created.LastServiceAt.IsZero() {
+			t.Errorf("log date %v, last service %v, want both set", created.LogList[0].CreatedAt, created.LastServiceAt)
+		}
+		expect(t, call(engine, "DELETE", devices+"/d0", ""), http.StatusNoContent)
+	})
+
 	t.Run("create and reject a duplicate id", func(t *testing.T) {
 		expect(t, call(engine, "POST", devices, device), http.StatusCreated)
 		expect(t, call(engine, "POST", devices, device), http.StatusConflict)
