@@ -21,8 +21,8 @@ config=(
 )
 
 env_value() { grep -E "^$1=" .env | tail -1 | cut -d= -f2- || true; }
-previous=$(env_value IMAGE_TAG)
 port=$(env_value APP_PORT)
+url="http://127.0.0.1:${port:-8084}"
 
 if [[ $# -ge 1 ]]; then
   tag=$1
@@ -33,10 +33,17 @@ else
   tag="sha-${sha:0:7}"
 fi
 [[ "$tag" =~ ^sha-[0-9a-f]{7}$ ]] || { echo "Expected a tag like sha-1234567" >&2; exit 1; }
-if [[ "$tag" == "$previous" ]]; then
+# The container decides what is running: .env already names the new tag when a deploy fails.
+# One that is up but whose deploy did not finish well is deployed again too.
+container=$(docker inspect -f '{{.Config.Image}}' ambulance-prod-api 2>/dev/null || true)
+if [[ "$container" == "${images[0]}:$tag" && "$(tail -n 1 deploys.log 2>/dev/null)" == *" -> $tag ok" ]] &&
+  curl -fsS -m 5 -o /dev/null "$url/api/health"; then
   echo "Already running $tag"
   exit 0
 fi
+running=${container##*:}
+# The last version that deployed well, other than this one.
+previous=$(awk -v tag="$tag" '$NF == "ok" && $(NF - 1) != tag { last = $(NF - 1) } END { print last }' deploys.log 2>/dev/null || true)
 for image in "${images[@]}"; do
   docker manifest inspect "$image:$tag" >/dev/null ||
     { echo "Image $image:$tag not found on GHCR" >&2; exit 1; }
@@ -53,7 +60,7 @@ if ((distance < 20 || distance > 1420)); then
   exit 1
 fi
 
-echo "Deploying $tag (running: ${previous:-none})"
+echo "Deploying $tag (running: ${running:-none})"
 # Pull first: if it fails, config/ and .env still match the running version.
 IMAGE_TAG=$tag docker compose pull -q api nginx
 for entry in "${config[@]}"; do
@@ -74,7 +81,7 @@ docker compose up -d --force-recreate nginx reset
 echo -n "Waiting for the API through nginx"
 healthy=false
 for _ in $(seq 1 60); do
-  if curl -fsS -m 5 -o /dev/null "http://127.0.0.1:${port:-8084}/api/health"; then
+  if curl -fsS -m 5 -o /dev/null "$url/api/health"; then
     healthy=true
     break
   fi
@@ -84,14 +91,16 @@ done
 echo
 
 result=failed
-if $healthy && "$smoke" "http://127.0.0.1:${port:-8084}"; then
+if $healthy && "$smoke" "$url"; then
   result=ok
 fi
-echo "$(date -Iseconds) ${previous:-none} -> $tag $result" >>deploys.log
+echo "$(date -Iseconds) ${running:-none} -> $tag $result" >>deploys.log
 
 if [[ "$result" != ok ]]; then
   echo "Deploy of $tag failed. Logs: docker compose logs api nginx" >&2
-  [[ -n "$previous" ]] && echo "Back to the previous version: ./deploy.sh $previous" >&2
+  if [[ -n "$previous" ]]; then
+    echo "Back to the previous version: ./deploy.sh $previous" >&2
+  fi
   exit 1
 fi
 echo "Deployed $tag"

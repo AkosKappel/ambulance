@@ -30,6 +30,7 @@ green commit, checks both images exist, refuses to run within 20 minutes of the 
 reset, fetches `nginx.conf` and the Mongo scripts of that commit into `config/`, sets
 `IMAGE_TAG`, pulls, starts, waits for `/api/health` and runs the smoke test
 (`~/projects/infra/scripts/smoke-ambulance.sh`). Each deploy is appended to `deploys.log`.
+Running it again after a failed deploy deploys again.
 `./deploy.sh sha-1234567` deploys a given tag, which is also how to go back.
 
 When a file in this `deploy/` folder changed, copy it to the deploy folder first.
