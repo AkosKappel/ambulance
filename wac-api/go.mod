@@ -3,8 +3,8 @@ module github.com/AkosKappel/ambulance/wac-api
 go 1.26.10
 
 require (
-	github.com/gin-contrib/cors v1.7.11
-	github.com/gin-gonic/gin v1.12.0
+	github.com/gin-contrib/cors v1.7.13
+	github.com/gin-gonic/gin v1.13.0
 	github.com/google/uuid v1.6.0
 	github.com/prometheus/client_golang v1.25.0
 	github.com/stretchr/testify v1.12.1
